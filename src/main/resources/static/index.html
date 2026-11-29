@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReShare</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ReShare. Put this file in src/main/resources/static/
+   Public screens (home, role cards, sign up, sign in, dashboard filters) follow the Figma design.
+   The signed-in app (tables, dialogs, reports) is the original Claude build.
+   Set CONFIG.MOCK = false in the script to talk to the Spring Boot API. */
+:root{color-scheme:light;--bg:#eef2ee;--card:#fff;--ink:#1d2b2a;--mut:#62706d;--line:#d9e1dc;--brand:#0f5c4d;--on:#fff;--gold:#f2b705;--ok:#1f7a52;--warn:#9a6a00;--bad:#b0372b;--info:#2d5f9a;--serif:"Iowan Old Style","Palatino Linotype",Georgia,serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0}
+.mut{color:var(--mut)}
+header#top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:12px 20px;background:var(--brand);color:var(--on)}
+.brand{font:600 22px var(--serif);border-bottom:3px solid var(--gold)}
+nav{display:flex;gap:4px;flex:1}
+nav button{background:none;border:0;color:inherit;font:inherit;padding:6px 12px;border-radius:6px;cursor:pointer;opacity:.8}
+nav button.on{background:rgba(255,255,255,.18);opacity:1;font-weight:600}
+#who{font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:22px 16px 60px}
+.bar select{width:auto}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row.end{justify-content:flex-end;margin-top:16px}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);width:100%}
+label{display:block;margin-top:12px;font-weight:600;font-size:14px}label input,label select{margin-top:4px;font-weight:400}
+button{font:inherit;cursor:pointer;border-radius:6px;padding:8px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button.pri{background:var(--brand);border-color:var(--brand);color:var(--on);font-weight:600}
+button.sm{padding:4px 10px;font-size:13px;margin:2px 4px 2px 0}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;min-width:640px}
+th{text-align:left;font-weight:600;color:var(--mut);font-size:13px;padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}tr:last-child td{border-bottom:0}
+tr.gh td{background:var(--bg);font-weight:700;padding:8px 12px}
+.b{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:600;border:1px solid currentColor}
+.b.ok{color:var(--ok)}.b.warn{color:var(--warn)}.b.bad{color:var(--bad)}.b.info{color:var(--info)}
+.soon{color:var(--bad);font-weight:600}.soon::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-right:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.grid h3{margin:0 0 8px;font-size:17px}.grid table{min-width:0}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:min(420px,92vw);padding:22px}
+dialog::backdrop{background:rgba(10,20,18,.5)}dialog h3{font-size:20px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:50}
+#toast.show{opacity:1}#toast.bad{background:var(--bad);color:#fff}
+
+/* Original sign-in card */
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:26px}
+.login{max-width:400px;margin:7vh auto}.login h1{font-size:34px}.login .pri{width:100%;margin-top:18px;padding:10px}
+.lnk{background:none;border:0;padding:0;color:var(--brand);font-weight:600;text-decoration:underline}
+.login .ln{margin:16px 0 0;font-size:14px;text-align:center}
+.login .err{font-size:14px;margin:12px 0 0}
+/* Dashboard filter bar (Figma styling: rounded fields, small labels, green focus) */
+.fbar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.fi{margin:0;font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.04em;flex:1 1 150px}.fi.grow{flex:2 1 240px}
+.fi input,.fi select{margin-top:6px;border-radius:12px;padding:10px 12px;font-weight:400;font-size:15px;color:var(--ink)}
+.fbar>button{border-radius:12px;padding:10px 16px}
+#cnt{margin:0 2px 10px;font-size:13px}
+
+/* ---------- Public screens (Figma design) ---------- */
+body.pub{--bg:#f4f4ee;--card:#fff;--ink:#0b1530;--mut:#5a6578;--line:#e1e3dc;--g:#0b7a52;--gd:#052a20;--gy:#ffd22e;--sans:Manrope,system-ui,"Segoe UI",sans-serif;--disp:"DM Serif Display","Playfair Display",Georgia,serif;font-family:var(--sans);background:var(--bg);color:var(--ink)}
+body.pub main{max-width:none;padding:0}
+.ptop{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:#fff}
+.ptop.over{position:absolute;left:0;right:0;background:transparent}
+.logo{display:flex;align-items:center;gap:10px;font:400 25px var(--disp);color:var(--ink);background:none;border:0;padding:0}
+.logo i{width:34px;height:34px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center}
+.over .logo{color:#fff}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:99px;padding:10px 18px;font:800 15px var(--sans);border:1px solid transparent;cursor:pointer}
+.pill.w{background:#fff;color:var(--gd)}.pill.g{background:var(--g);color:#fff}
+.pill.big{width:100%;padding:16px;font-size:16px}
+.pill.y{background:var(--gy);color:var(--gd)}
+.pill.o{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.28);color:#fff}
+.pill.d{background:var(--gd);color:#fff;padding:16px 30px;font-size:16px}
+.hero{background:radial-gradient(circle at 85% 30%,rgba(255,255,255,.07),transparent 45%),linear-gradient(160deg,#0b4636,#052a20 70%);color:#fff;padding:120px 20px 36px}
+.hero .in,.gold .in,.foot .in{max-width:1000px;margin:0 auto}
+.tag{display:inline-flex;gap:8px;align-items:center;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);padding:8px 14px;border-radius:99px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.hero h1{font:400 clamp(46px,9vw,88px)/.98 var(--disp);margin:28px 0 20px}
+.hero p{max-width:520px;font-size:18px;line-height:1.6;opacity:.88;margin:0}
+.ctas{display:grid;gap:12px;max-width:440px;margin-top:30px}
+.stats{display:flex;flex-wrap:wrap;gap:20px 40px;margin-top:44px;padding-top:24px;border-top:1px solid rgba(255,255,255,.2)}
+.stats b{display:block;font:800 28px var(--sans)}.stats span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7;font-weight:700}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));background:#fff}
+.rc{text-align:left;padding:26px 24px;background:#fff;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;color:var(--ink);font-family:var(--sans)}
+.rc svg{color:var(--g)}.rc b{display:block;margin:12px 0 2px;font-size:17px}.rc span{color:var(--mut);font-size:14px}
+.rc:hover{background:#f3f8f5}
+.gold{background:var(--gy);padding:64px 20px}
+.eb{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--g)}
+.gold .eb{color:var(--gd)}
+.gold h2{font:400 clamp(36px,6vw,60px)/1.05 var(--disp);color:var(--gd);margin:14px 0 30px;max-width:760px}
+.foot{background:var(--gd);color:#fff;padding:36px 20px}
+.foot .logo{color:#fff}
+.fl{display:flex;flex-wrap:wrap;gap:22px;margin:22px 0}
+.fl button{background:none;border:0;color:rgba(255,255,255,.72);padding:0;font:700 15px var(--sans)}
+.foot p{margin:0;color:rgba(255,255,255,.55)}
+.auth{max-width:560px;margin:0 auto;padding:28px 20px 70px}
+.auth.c{text-align:center}
+.back{background:none;border:0;color:var(--mut);display:inline-flex;align-items:center;gap:8px;font:700 15px var(--sans);padding:0;margin-bottom:26px}
+.auth h1{font:400 clamp(40px,8vw,58px)/1.04 var(--disp);margin:14px 0 16px}
+.auth .sub{color:var(--mut);font-size:17px;line-height:1.6;margin:0}
+.note{display:flex;gap:10px;align-items:flex-start;text-align:left;color:#34506a;font-weight:600;margin:22px 0 0}.note svg{color:var(--g);flex:none;margin-top:2px}
+.fc{background:#fff;border-radius:22px;padding:26px 24px;text-align:left;box-shadow:0 10px 40px rgba(20,40,30,.08);margin-top:26px}
+.fc h2{font:400 30px var(--disp)}.fc>p{margin:6px 0 0;color:var(--mut)}
+.fc label{margin-top:18px;font-weight:700;color:#14233f}
+.fc input,.fc select,.fc textarea{border-radius:14px;padding:14px;margin-top:7px;background:#fff;font-weight:400;font-size:15px}
+.fc textarea{min-height:92px;resize:vertical}
+.fc .pill.big{margin-top:24px}
+.err{margin:14px 0 0;color:#b0372b;font-weight:700;min-height:0}
+.adm{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);text-align:center}
+.adm button{background:none;border:0;padding:0;font:800 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#7c88a3}
+.alt{text-align:center;color:var(--mut);margin:18px 0 0}
+.alt button{background:none;border:0;padding:0;font:800 15px var(--sans);color:var(--g)}
+.demo{margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}.demo p{margin:0 0 8px;font-size:13px}
+.chip{font-size:13px;padding:5px 11px;margin:0 6px 6px 0;border-radius:99px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="pub">
+<header class="ptop" id="ptop"></header>
+<header id="top" hidden>
+  <span class="brand">ReShare</span>
+  <nav id="nav" aria-label="Main"></nav>
+  <span id="who"></span>
+  <button class="sm" id="out">Sign out</button>
+</header>
+<main id="app"></main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+/* ---------------------------------------------------------------------
+   CONFIG.MOCK = true  : runs fully in the browser with demo data.
+   CONFIG.MOCK = false : calls the Java API below (same origin, session cookie).
+   JSON field names equal the SQL view columns. Errors: HTTP 400 {"error":"message"}.
+
+   POST /api/login          {email,password} -> {name,role,org,rid,vid}
+   POST /api/signup         {name,org,role,email,password,phone,address} -> {name,role,org,rid,vid}   (new)
+   POST /api/logout
+   GET  /api/donations      -> v_Donation_Details (donors see their own)
+   GET  /api/categories     -> Food_Categories
+   POST /api/donations      {categoryId,title,quantity,unit,expiryAt}
+   POST /api/reservations   {donationId,quantity}      -> sp_Reserve_Donation
+   GET  /api/reservations   -> v_Reservation_Details (filtered by role)
+   PUT  /api/reservations/{id}/cancel                  -> sp_Cancel_Reservation
+   GET  /api/volunteers     -> available volunteers {Volunteer_ID,Full_Name}
+   POST /api/assignments    {reservationId,volunteerId,scheduledAt} -> sp_Assign_Volunteer
+   PUT  /api/assignments/{id}/pickup                   -> sp_Mark_Picked_Up
+   POST /api/deliveries     {assignmentId,quantity,outcome,notes} -> sp_Record_Delivery
+   -- Administrator only --
+   GET  /api/users                                     -> all accounts {id,Name,Email,Role,Organization,Status}
+   POST /api/users          {name,email,password}      -> creates a Coordinator account
+   PUT  /api/users/{id}/status {status: Active|Suspended}
+   POST /api/categories {name} | PUT /api/categories/{id} {name} | DELETE /api/categories/{id} (only if unused)
+   -- Coordinator only --
+   GET  /api/volunteers/overview -> {Volunteer_ID,Full_Name,Availability_Status,Active_Pickups,Completed_Pickups}
+   GET  /api/reports/{by-category|by-status|volunteers|delivered-per-recipient}
+--------------------------------------------------------------------- */
+const CONFIG = { MOCK: false, BASE: '' };
+
+const $ = (s, e = document) => e.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = n => Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 });
+const fmt = d => new Date(d).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+const CLS = { Available: 'ok', Delivered: 'ok', Completed: 'ok', Confirmed: 'ok', Partially_Reserved: 'warn', Reserved: 'warn', Assigned: 'warn', Pending: 'warn', Collected: 'info', Picked_Up: 'info', Active: 'ok', Verified: 'ok', Busy: 'warn' };
+const nice = s => String(s).replace(/_/g, ' ');
+const badge = s => s ? `<span class="b ${CLS[s] || 'bad'}">${esc(nice(s))}</span>` : '<span class="mut">None</span>';
+const left = d => { const h = (new Date(d) - Date.now()) / 36e5; return h <= 0 ? 'Expired' : h < 24 ? `<span class="soon">${h < 1 ? 'Under 1 hour left' : Math.floor(h) + ' hours left'}</span>` : fmt(d); };
+const toast = (m, bad) => { const t = $('#toast'); t.textContent = m; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', 3500); };
+const table = (head, rows, empty) => `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => typeof r === 'string' ? r : '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') || `<tr><td colspan="${head.length}" class="mut">${empty}</td></tr>`}</tbody></table>`;
+const btn = (act, id, t, c = '') => `<button class="${c} sm" data-act="${act}" data-id="${id}">${t}</button>`;
+
+/* ------------------------------- icons ------------------------------- */
+const IC = {
+  leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10z"/><path d="M2 21c0-3 1.9-5.4 5.1-6C9.6 14.5 12 13 13 12"/>',
+  arrow: '<path d="M5 12h14M12 5l7 7-7 7"/>',
+  back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
+  login: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
+  building: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>',
+  basket: '<path d="m5 11 4-8M19 11l-4-8M2 11h20M4 11l1.7 8a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.6L20 11M10 15v2M14 15v2"/>',
+  truck: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.7a1 1 0 0 0-.2-.6l-3.5-4.3A1 1 0 0 0 17.5 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+  gauge: '<path d="m12 14 4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.7 0C7.500 20.500 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.500-1.200 6.200-2.700a1.200 1.200 0 0 1 1.500 0C14.500 3.800 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  spark: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.7 1.8L21.500 17.500l-1.800.7L19 20l-.7-1.800L16.500 17.500l1.800-.7z"/>'
+};
+const svg = (n, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+
+/* ----------------------------- demo data ----------------------------- */
+const T = Date.now(), at = h => new Date(T + h * 36e5).toISOString();
+const mkDon = (id, t, c, o, city, q, u, h, s) => ({ Donation_ID: id, Title: t, Category_Name: c, Donor: o, City: city, Quantity: q, Unit: u, Expiry_at: at(h), Status: s });
+const mkRes = (id, d, rid, rn, q, s, x = {}) => ({ Reservation_ID: id, Donation_ID: d, Recipient_ID: rid, Recipient: rn, Requested_Quantity: q, Reservation_Status: s, Assignment_ID: null, Volunteer_ID: null, Volunteer: null, Pickup_Status: null, Delivered_Quantity: null, Outcome: null, ...x });
+const DB = {
+  users: [
+    { email: 'admin@foodshare.pk', name: 'System Admin', role: 'Administrator' },
+    { email: 'hamza@tehzeeb.pk', name: 'Hamza Sheikh', role: 'Donor', org: 'Tehzeeb Bakery' },
+    { email: 'amna@hopekitchen.pk', name: 'Amna Khan', role: 'Recipient', org: 'Hope Kitchen', rid: 1 },
+    { email: 'imran@shelter.pk', name: 'Imran Shah', role: 'Recipient', org: 'Dar-ul-Aman', rid: 2 },
+    { email: 'bisma@foodshare.pk', name: 'Bisma Yasir', role: 'Coordinator' },
+    { email: 'ali.raza@mail.pk', name: 'Ali Raza', role: 'Volunteer', vid: 1 },
+    { email: 'mamoona.jamil@mail.pk', name: 'Mamoona Jamil', role: 'Volunteer', vid: 2 }],
+  cats: ['Cooked Meals', 'Grains', 'Bakery', 'Fruits & Vegetables', 'Dairy', 'Packaged Food'].map((n, i) => ({ Category_ID: i + 1, Category_Name: n })),
+  vols: [{ Volunteer_ID: 1, Full_Name: 'Ali Raza', Availability_Status: 'Available' }, { Volunteer_ID: 2, Full_Name: 'Mamoona Jamil', Availability_Status: 'Busy' }],
+  don: [mkDon(101, 'Bread loaves', 'Bakery', 'Tehzeeb Bakery', 'Rawalpindi', 40, 'Pcs', 48, 'Partially_Reserved'),
+    mkDon(102, 'Rice bags', 'Grains', 'Tehzeeb Bakery', 'Rawalpindi', 20, 'Bags', 1440, 'Reserved'),
+    mkDon(103, 'Biryani trays', 'Cooked Meals', 'Yer Istanbul', 'Islamabad', 15, 'Trays', 5, 'Available'),
+    mkDon(104, 'Fresh vegetables', 'Fruits & Vegetables', 'Imtiaz Mega Store', 'Rawalpindi', 50, 'Kg', 120, 'Available'),
+    mkDon(105, 'Milk cartons', 'Dairy', 'Imtiaz Mega Store', 'Rawalpindi', 30, 'Cartons', -72, 'Delivered')],
+  res: [mkRes(1, 101, 1, 'Hope Kitchen', 25, 'Completed', { Assignment_ID: 1, Volunteer_ID: 1, Volunteer: 'Ali Raza', Pickup_Status: 'Completed', Delivered_Quantity: 25, Outcome: 'Delivered' }),
+    mkRes(2, 101, 2, 'Dar-ul-Aman', 10, 'Confirmed', { Assignment_ID: 2, Volunteer_ID: 2, Volunteer: 'Mamoona Jamil', Pickup_Status: 'Assigned' }),
+    mkRes(3, 102, 1, 'Hope Kitchen', 20, 'Confirmed'),
+    mkRes(4, 105, 2, 'Dar-ul-Aman', 30, 'Completed', { Assignment_ID: 3, Volunteer_ID: 1, Volunteer: 'Ali Raza', Pickup_Status: 'Completed', Delivered_Quantity: 30, Outcome: 'Delivered' })],
+  seq: { don: 200, res: 10, asg: 10, rec: 2, vol: 2, user: 7, cat: 6 }
+};
+const LS = 'reshare_mock_accounts';
+DB.users.forEach((u, i) => { u.id = i + 1; u.status = 'Active'; });
+try { const z = JSON.parse(localStorage.getItem(LS) || 'null'); if (z) { DB.users.push(...z.users); DB.vols.push(...z.vols); DB.seq.rec = z.rec; DB.seq.vol = z.vol; DB.seq.user = z.user || DB.seq.user; (z.ovr || []).forEach(o => { const u = DB.users.find(x => x.email === o.email); if (u) u.status = o.status; }); } } catch (e) {}
+DB.users.forEach(u => { u.id = u.id || ++DB.seq.user; u.status = u.status || 'Active'; });
+const saveAccounts = () => { try { localStorage.setItem(LS, JSON.stringify({ users: DB.users.filter(u => u.pw), vols: DB.vols.filter(v => v.Volunteer_ID > 2), rec: DB.seq.rec, vol: DB.seq.vol, user: DB.seq.user, ovr: DB.users.filter(u => !u.pw).map(u => ({ email: u.email, status: u.status })) })); } catch (e) {} };
+const fail = m => { throw new Error(m); };
+const donOf = r => DB.don.find(d => d.Donation_ID === r.Donation_ID);
+const live = d => DB.res.filter(r => r.Donation_ID === d.Donation_ID && r.Reservation_Status !== 'Cancelled');
+const viewDon = d => { const q = live(d).reduce((s, r) => s + r.Requested_Quantity, 0); return { ...d, Reserved_Quantity: q, Remaining_Quantity: d.Quantity - q }; };
+const viewRes = r => ({ ...r, Title: donOf(r).Title, Donor: donOf(r).Donor, Unit: donOf(r).Unit });
+const free = vid => { const v = DB.vols.find(v => v.Volunteer_ID === vid); if (v && v.Availability_Status === 'Busy') v.Availability_Status = 'Available'; };
+const refresh = d => {                       // same rules as sp_Refresh_Donation_Status
+  if (['Expired', 'Cancelled'].includes(d.Status)) return;
+  const a = live(d), q = a.reduce((s, r) => s + r.Requested_Quantity, 0);
+  d.Status = !a.length ? 'Available' : q < d.Quantity ? 'Partially_Reserved'
+    : a.every(r => r.Reservation_Status === 'Completed') ? 'Delivered'
+    : a.every(r => ['Collected', 'Completed'].includes(r.Reservation_Status)) ? 'Collected' : 'Reserved';
+};
+const group = (rows, key, f) => { const m = {}; rows.forEach(r => (m[r[key]] = m[r[key]] || []).push(r)); return Object.entries(m).map(([k, v]) => f(k, v)); };
+const sum = (a, k) => a.reduce((s, x) => s + x[k], 0);
+const reports = {
+  'by-category': () => group(DB.don, 'Category_Name', (k, v) => ({ Category_Name: k, Donations: v.length, Total_Quantity: sum(v, 'Quantity') })),
+  'by-status': () => group(DB.don, 'Status', (k, v) => ({ Status: k, Total: v.length })),
+  'volunteers': () => DB.vols.map(v => ({ Volunteer: v.Full_Name, Completed_Pickups: DB.res.filter(r => r.Volunteer_ID === v.Volunteer_ID && r.Pickup_Status === 'Completed').length })).sort((a, b) => b.Completed_Pickups - a.Completed_Pickups),
+  'delivered-per-recipient': () => group(DB.res.filter(r => ['Delivered', 'Partial'].includes(r.Outcome)), 'Recipient', (k, v) => ({ Recipient: k, Total_Delivered: sum(v, 'Delivered_Quantity') }))
+};
+
+/* ------------------------------ API layer ------------------------------ */
+const S = { user: null, tab: 'donations', pub: 'home', role: 'Donor' };
+async function http(m, u, b) {
+  const r = await fetch(CONFIG.BASE + u, { method: m, headers: { 'Content-Type': 'application/json' }, body: b ? JSON.stringify(b) : undefined });
+  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+  if (r.status === 401 && S.user && !u.endsWith('/logout')) { S.user = null; S.pub = 'login'; render(); throw new Error((j && j.error) || 'Please sign in again'); }
+  if (!r.ok) throw new Error((j && j.error) || r.statusText || 'Request failed');
+  return j;
+}
+const call = (f, m, u, b) => CONFIG.MOCK ? new Promise((ok, no) => setTimeout(() => { try { ok(f()); } catch (e) { no(e); } }, 120)) : http(m, u, b);
+const api = {
+  login: (email, password) => call(() => { const u = DB.users.find(u => u.email === email.trim().toLowerCase()); if (!u || password !== (u.pw || 'pass123')) fail('Wrong email or password'); if (u.status === 'Suspended') fail('This account is suspended. Please contact an administrator.'); return u; }, 'POST', '/api/login', { email, password }),
+  signup: b => call(() => {
+    const email = b.email.trim().toLowerCase(), org = (b.org || '').trim();
+    if (!['Donor', 'Recipient', 'Volunteer'].includes(b.role)) fail('Coordinator accounts are created by an administrator');
+    if (DB.users.some(u => u.email === email)) fail('An account with this email already exists');
+    if (b.password.length < 6) fail('Password must be at least 6 characters');
+    if (['Donor', 'Recipient'].includes(b.role) && !org) fail('Organization is required for this role');
+    const u = { id: ++DB.seq.user, status: 'Active', email, pw: b.password, name: b.name.trim(), role: b.role, org: org || undefined };
+    if (b.role === 'Recipient') u.rid = ++DB.seq.rec;
+    if (b.role === 'Volunteer') { u.vid = ++DB.seq.vol; DB.vols.push({ Volunteer_ID: u.vid, Full_Name: u.name, Availability_Status: 'Available' }); }
+    DB.users.push(u); saveAccounts(); return u;
+  }, 'POST', '/api/signup', b),
+  donations: () => call(() => DB.don.map(viewDon).filter(d => S.user.role !== 'Donor' || d.Donor === S.user.org), 'GET', '/api/donations'),
+  categories: () => call(() => DB.cats, 'GET', '/api/categories'),
+  addDonation: b => call(() => {
+    if (!(+b.quantity > 0)) fail('Quantity must be greater than zero');
+    if (new Date(b.expiryAt) <= new Date()) fail('Expiry must be in the future');
+    DB.don.unshift(mkDon(++DB.seq.don, b.title, DB.cats.find(c => c.Category_ID == b.categoryId).Category_Name, S.user.org, 'Rawalpindi', +b.quantity, b.unit, (new Date(b.expiryAt) - T) / 36e5, 'Available'));
+  }, 'POST', '/api/donations', b),
+  reserve: (donationId, quantity) => call(() => {
+    const d = DB.don.find(x => x.Donation_ID === donationId);
+    if (new Date(d.Expiry_at) <= new Date()) fail('Donation has expired');
+    if (!['Available', 'Partially_Reserved'].includes(d.Status)) fail('Donation is not available');
+    if (!(quantity > 0) || quantity > viewDon(d).Remaining_Quantity) fail('Requested quantity exceeds what is left');
+    DB.res.unshift(mkRes(++DB.seq.res, donationId, S.user.rid, S.user.org, quantity, 'Confirmed')); refresh(d);
+  }, 'POST', '/api/reservations', { donationId, quantity }),
+  reservations: () => call(() => DB.res.map(viewRes).filter(r => { const u = S.user; return u.role === 'Recipient' ? r.Recipient_ID === u.rid : u.role === 'Donor' ? r.Donor === u.org : u.role === 'Volunteer' ? r.Volunteer_ID === u.vid : true; }), 'GET', '/api/reservations'),
+  cancel: id => call(() => {
+    const r = DB.res.find(x => x.Reservation_ID === id);
+    if (!['Pending', 'Confirmed'].includes(r.Reservation_Status)) fail('Only Pending or Confirmed reservations can be cancelled');
+    if (['Picked_Up', 'Completed'].includes(r.Pickup_Status)) fail('Pickup already started, reservation cannot be cancelled');
+    if (r.Assignment_ID) { r.Pickup_Status = 'Failed'; free(r.Volunteer_ID); }
+    r.Reservation_Status = 'Cancelled'; refresh(donOf(r));
+  }, 'PUT', `/api/reservations/${id}/cancel`),
+  volunteers: () => call(() => DB.vols.filter(v => v.Availability_Status === 'Available'), 'GET', '/api/volunteers'),
+  assign: b => call(() => {
+    const r = DB.res.find(x => x.Reservation_ID === b.reservationId), v = DB.vols.find(x => x.Volunteer_ID == b.volunteerId);
+    if (r.Reservation_Status !== 'Confirmed') fail('Reservation must be Confirmed before a pickup is assigned');
+    if (v.Availability_Status !== 'Available') fail('Volunteer is not available');
+    if (new Date(b.scheduledAt) >= new Date(donOf(r).Expiry_at)) fail('Pickup is scheduled after the food expires');
+    Object.assign(r, { Assignment_ID: ++DB.seq.asg, Volunteer_ID: v.Volunteer_ID, Volunteer: v.Full_Name, Pickup_Status: 'Assigned' }); v.Availability_Status = 'Busy';
+  }, 'POST', '/api/assignments', b),
+  pickup: id => call(() => {
+    const r = DB.res.find(x => x.Assignment_ID === id);
+    if (r.Pickup_Status !== 'Assigned') fail('Assignment is not waiting for pickup');
+    r.Pickup_Status = 'Picked_Up'; r.Reservation_Status = 'Collected'; refresh(donOf(r));
+  }, 'PUT', `/api/assignments/${id}/pickup`),
+  deliver: b => call(() => {
+    const r = DB.res.find(x => x.Assignment_ID === b.assignmentId), q = +b.quantity, n = r.Requested_Quantity;
+    if (r.Pickup_Status !== 'Picked_Up') fail('Food must be picked up before a delivery is recorded');
+    if ((b.outcome === 'Delivered' && q !== n) || (b.outcome === 'Partial' && (q <= 0 || q >= n)) || (b.outcome === 'Failed' && q !== 0)) fail('Delivered quantity does not match the outcome');
+    const f = b.outcome === 'Failed';
+    Object.assign(r, { Pickup_Status: f ? 'Failed' : 'Completed', Reservation_Status: f ? 'Cancelled' : 'Completed', Delivered_Quantity: q, Outcome: b.outcome }); free(r.Volunteer_ID); refresh(donOf(r));
+  }, 'POST', '/api/deliveries', b),
+  users: () => call(() => DB.users.map(u => ({ id: u.id, Name: u.name, Email: u.email, Role: u.role, Organization: u.org || '', Status: u.status })), 'GET', '/api/users'),
+  addCoordinator: b => call(() => {
+    const email = (b.email || '').trim().toLowerCase();
+    if (!b.name.trim()) fail('Name is required');
+    if (DB.users.some(u => u.email === email)) fail('An account with this email already exists');
+    if ((b.password || '').length < 6) fail('Password must be at least 6 characters');
+    DB.users.push({ id: ++DB.seq.user, status: 'Active', email, pw: b.password, name: b.name.trim(), role: 'Coordinator' }); saveAccounts();
+  }, 'POST', '/api/users', b),
+  setUserStatus: (id, status) => call(() => {
+    const u = DB.users.find(x => x.id === id);
+    if (u.role === 'Administrator') fail('Administrator accounts cannot be suspended');
+    u.status = status; saveAccounts();
+  }, 'PUT', `/api/users/${id}/status`, { status }),
+  addCategory: name => call(() => {
+    name = name.trim(); if (!name) fail('Category name is required');
+    if (DB.cats.some(c => c.Category_Name.toLowerCase() === name.toLowerCase())) fail('That category already exists');
+    DB.cats.push({ Category_ID: ++DB.seq.cat, Category_Name: name });
+  }, 'POST', '/api/categories', { name }),
+  renameCategory: (id, name) => call(() => {
+    name = name.trim(); const c = DB.cats.find(x => x.Category_ID === id);
+    if (!name) fail('Category name is required');
+    if (DB.cats.some(x => x !== c && x.Category_Name.toLowerCase() === name.toLowerCase())) fail('That category already exists');
+    DB.don.forEach(d => { if (d.Category_Name === c.Category_Name) d.Category_Name = name; }); c.Category_Name = name;
+  }, 'PUT', `/api/categories/${id}`, { name }),
+  deleteCategory: id => call(() => {
+    const c = DB.cats.find(x => x.Category_ID === id);
+    if (DB.don.some(d => d.Category_Name === c.Category_Name)) fail('This category is in use and cannot be deleted');
+    DB.cats = DB.cats.filter(x => x !== c);
+  }, 'DELETE', `/api/categories/${id}`),
+  volunteerOverview: () => call(() => DB.vols.map(v => ({ Volunteer_ID: v.Volunteer_ID, Full_Name: v.Full_Name, Availability_Status: v.Availability_Status,
+    Active_Pickups: DB.res.filter(r => r.Volunteer_ID === v.Volunteer_ID && ['Assigned', 'Picked_Up'].includes(r.Pickup_Status)).length,
+    Completed_Pickups: DB.res.filter(r => r.Volunteer_ID === v.Volunteer_ID && r.Pickup_Status === 'Completed').length })), 'GET', '/api/volunteers/overview'),
+  recipients: () => call(() => DB.users.filter(u => u.role === 'Recipient').map(u => ({ Recipient_ID: u.rid, Organization: u.org, City: '', Contact_phone: '', Status: 'Verified', Notes: '' })), 'GET', '/api/recipients'),
+  setVerification: (id, status) => call(() => {}, 'PUT', `/api/recipients/${id}/verification`, { status }),
+  report: n => call(() => reports[n](), 'GET', '/api/reports/' + n)
+};
+
+/* ------------------------- Public screens (Figma) ------------------------- */
+const ROLES = [
+  ['Donor', 'building', 'Donors', 'Post safe surplus', 'Donate surplus food'],
+  ['Recipient', 'basket', 'Recipients', 'Reserve what is needed', 'Receive food for my organization'],
+  ['Volunteer', 'truck', 'Volunteers', 'Deliver with purpose', 'Volunteer to deliver food'],
+  ['Coordinator', 'gauge', 'Coordinators', 'Keep every handoff clear', 'Coordinate handoffs']
+];
+const logo = '<button class="logo" data-go="home" aria-label="ReShare home"><i>' + svg('leaf', 18) + '</i>ReShare</button>';
+
+function pubHeader() {
+  const h = $('#ptop'), home = S.pub === 'home';
+  h.className = 'ptop' + (home ? ' over' : '');
+  h.innerHTML = logo + `<button class="pill ${home ? 'w' : 'g'}" data-go="login">${svg('login', 16)} Sign in</button>`;
+}
+
+function homeView() {
+  const open = CONFIG.MOCK ? DB.don.map(viewDon).filter(d => ['Available', 'Partially_Reserved'].includes(d.Status) && new Date(d.Expiry_at) > new Date()) : null;
+  const stats = open ? `<div class="stats"><div><b>${open.length}</b><span>Live listings</span></div><div><b>${num(sum(open, 'Remaining_Quantity'))}+</b><span>Units available</span></div><div><b>${ROLES.length}</b><span>Connected roles</span></div></div>` : (S.stats ? `<div class="stats"><div><b>${S.stats.listings}</b><span>Live listings</span></div><div><b>${num(S.stats.units)}+</b><span>Units available</span></div><div><b>${ROLES.length}</b><span>Connected roles</span></div></div>` : '');
+  $('#app').innerHTML = `
+  <section class="hero"><div class="in">
+    <span class="tag">${svg('spark', 16)} Good food belongs on a table</span>
+    <h1>Share more.<br>Waste less.</h1>
+    <p>ReShare connects surplus food with community organizations and trusted volunteer drivers, before good food goes to waste.</p>
+    <div class="ctas"><button class="pill y big" data-go="signup">Join the network ${svg('arrow')}</button><button class="pill o big" data-go="login">View available food</button></div>
+    ${stats}
+  </div></section>
+  <section class="roles" aria-label="Roles">${ROLES.map(r => `<button class="rc" data-go="${r[0] === 'Coordinator' ? 'login' : 'signup'}" data-role="${r[0]}">${svg(r[1], 24)}<b>${r[2]}</b><span>${r[3]}</span></button>`).join('')}</section>
+  <section class="gold"><div class="in"><div class="eb">Everyone has a role</div><h2>A stronger local food system starts with one useful action.</h2><button class="pill d" data-go="signup">Choose your role ${svg('arrow')}</button></div></section>
+  <footer class="foot"><div class="in">${logo}<div class="fl"><button data-go="signup">Join the network</button><button data-go="login">Member sign in</button></div><p>Good food. Clear handoffs. Stronger communities.</p></div></footer>`;
+}
+
+function signupView() {
+  $('#app').innerHTML = `<div class="auth c"><button class="back" data-go="home">${svg('back', 16)} Back to ReShare</button>
+  <div class="eb">Join the network</div><h1>Turn surplus into support.</h1>
+  <p class="sub">Create the right portal for your organization or volunteer role. You can start coordinating immediately.</p>
+  <form class="fc" id="sf">
+    <label>Your name<input name="name" required autocomplete="name"></label>
+    <label>Organization<input name="org" autocomplete="organization"></label>
+    <label>I want to...<select name="role">${ROLES.filter(r => r[0] !== 'Coordinator').map(r => `<option value="${r[0]}"${r[0] === S.role ? ' selected' : ''}>${r[4]}</option>`).join('')}</select></label>
+    <label>Email address<input name="email" type="email" required autocomplete="email"></label>
+    <label>Password<input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
+    <label>Phone (optional)<input name="phone" type="tel" autocomplete="tel"></label>
+    <label>City<input name="city" autocomplete="address-level2"></label>
+    <label>Primary address<textarea name="address" autocomplete="street-address"></textarea></label>
+    <p class="err" id="ferr" role="alert"></p><button type="button" class="pill g big" id="go">${svg('arrow', 18)} Create my account</button>
+    <p class="alt">Already have an account? <button type="button" data-go="login">Sign in</button></p>
+  </form></div>`;
+  const doSignup = async () => {
+    if (!$('#sf').reportValidity()) return;
+    const f = Object.fromEntries(new FormData($('#sf')));
+    try { S.user = await api.signup(f); S.tab = TABS[S.user.role][0]; toast('Welcome to ReShare'); render(); } catch (x) { $('#ferr').textContent = x.message; }
+  };
+  $('#go').onclick = doSignup;
+  $('#sf').onsubmit = e => { e.preventDefault(); doSignup(); };
+}
+
+function loginView() {
+  $('#app').innerHTML = `<div class="auth"><button class="back" data-go="home">${svg('back', 16)} Back to ReShare</button>
+  <div class="eb">Community access</div><h1>Welcome back to the food rescue network.</h1>
+  <p class="sub">Manage donations, reservations, and delivery assignments from one coordinated place.</p>
+  <div class="note">${svg('shield', 20)}<span>Your app account is separate from coordinator admin access.</span></div>
+  <form class="fc" id="lf"><h2>Sign in</h2><p>Use the account you created for your community role.</p>
+    <label>Email address<input name="email" type="email" required autocomplete="username"></label>
+    <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+    <p class="err" id="ferr" role="alert"></p>
+    <button type="button" class="pill g big" id="go">${svg('arrow', 18)} Sign in</button>
+    <p class="alt">New here? <button type="button" data-go="signup">Join the network</button></p>
+    ${CONFIG.MOCK ? `<div class="demo"><p class="mut">Demo mode. Every demo account uses the password pass123.</p>${DB.users.filter(u => !u.pw).map(u => `<button type="button" class="chip" data-e="${u.email}">${u.role}: ${esc(u.name.split(' ')[0])}</button>`).join('')}</div>` : ''}
+  </form></div>`;
+  const doLogin = async () => {
+    const f = Object.fromEntries(new FormData($('#lf')));
+    try { S.user = await api.login(f.email, f.password); S.tab = TABS[S.user.role][0]; render(); } catch (x) { $('#ferr').textContent = x.message; }
+  };
+  $('#go').onclick = doLogin;
+  $('#lf').onsubmit = e => { e.preventDefault(); doLogin(); };
+  $('#lf').onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); doLogin(); } };
+  $('#lf').onclick = e => { const c = e.target.closest('[data-e]'); if (c) { $('[name=email]').value = c.dataset.e; $('[name=password]').value = 'pass123'; doLogin(); } };
+}
+
+/* ----------------------------- App (Claude) ----------------------------- */
+const STAFF = ['Coordinator'];   // only coordinators assign volunteers and cancel for others
+const TABS = { Administrator: ['users', 'categories', 'donations', 'reservations', 'reports'], Coordinator: ['donations', 'reservations', 'volunteers', 'recipients', 'reports'], Donor: ['donations', 'reservations'], Recipient: ['donations', 'reservations'], Volunteer: ['reservations'] };
+const lab = t => ({ users: 'Users', categories: 'Categories', volunteers: 'Volunteers', recipients: 'Recipients', reports: 'Reports' })[t] || (t === 'donations' ? ({ Donor: 'My donations', Recipient: 'Find food' }[S.user.role] || 'Donations') : ({ Recipient: 'My reservations', Volunteer: 'My pickups' }[S.user.role] || 'Reservations'));
+const LOADING = '<p class="mut" style="padding:22px 16px">Loading...</p>';
+const wrap = h => `<div class="appwrap" style="max-width:1100px;margin:0 auto;padding:22px 16px 60px">${h}</div>`;
+
+function ask(title, body, ok, go) {
+  const d = $('#dlg');
+  d.innerHTML = `<form><h3>${title}</h3>${body}<div class="row end"><button type="button" id="no">Cancel</button><button class="pri">${ok}</button></div></form>`;
+  d.showModal(); $('#no', d).onclick = () => d.close();
+  $('form', d).onsubmit = async e => { e.preventDefault(); try { await go(Object.fromEntries(new FormData(e.target))); d.close(); } catch (x) { toast(x.message, 1); } };
+  return d;
+}
+async function act(f, msg) { try { await f(); toast(msg); render(); } catch (e) { toast(e.message, 1); } }
+const localIn = h => new Date(Date.now() + h * 36e5 - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+
+const isOpen = d => ['Available', 'Partially_Reserved'].includes(d.Status) && new Date(d.Expiry_at) > new Date();
+const STATUS_OPTS = [['open', 'Open for reservation'], ['all', 'All donations'], ['Available', 'Available'], ['Partially_Reserved', 'Partially reserved'], ['Reserved', 'Reserved'], ['Collected', 'Collected'], ['Delivered', 'Delivered'], ['expired', 'Expired']];
+const SORTS = { expiry: ['Expiring soonest', (a, b) => new Date(a.Expiry_at) - new Date(b.Expiry_at)], newest: ['Newest first', (a, b) => b.Donation_ID - a.Donation_ID], qty: ['Most remaining', (a, b) => b.Remaining_Quantity - a.Remaining_Quantity], title: ['Food A to Z', (a, b) => a.Title.localeCompare(b.Title)] };
+const GROUPS = { '': 'No grouping', Category_Name: 'Category', Status: 'Status', Donor: 'Donor', City: 'City' };
+
+async function viewDonations() {
+  const app = $('#app'), role = S.user.role; app.innerHTML = LOADING;
+  const [rows, cats] = await Promise.all([api.donations(), role === 'Donor' ? api.categories() : []]);
+  const catNames = [...new Set(rows.map(d => d.Category_Name))].sort();
+  const opts = (o, sel) => o.map(([v, t]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  app.innerHTML = wrap(`<div class="bar"><h2>${lab('donations')}</h2>${role === 'Donor' ? '<button class="pri" id="new">List new food</button>' : ''}</div>
+  <div class="fbar" role="search">
+    <label class="fi grow">Search<input id="q" type="search" placeholder="Search food, donor or category"></label>
+    <label class="fi">Status<select id="st">${opts(STATUS_OPTS, 'open')}</select></label>
+    <label class="fi">Category<select id="cat"><option value="">All categories</option>${catNames.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
+    <label class="fi">Sort by<select id="sort">${opts(Object.entries(SORTS).map(([k, v]) => [k, v[0]]), 'expiry')}</select></label>
+    <label class="fi">Group by<select id="grp">${opts(Object.entries(GROUPS), '')}</select></label>
+    <button type="button" id="clr">Clear</button>
+  </div><p class="mut" id="cnt" aria-live="polite"></p><div class="tw" id="tbl"></div>`);
+  const rowOf = d => [
+    `<b>${esc(d.Title)}</b>`, `${esc(d.Donor)}<br><span class="mut">${esc(d.City)}</span>`, esc(d.Category_Name),
+    `${num(d.Remaining_Quantity)} of ${num(d.Quantity)} ${esc(d.Unit)}`, left(d.Expiry_at), badge(d.Status),
+    role === 'Recipient' && d.Remaining_Quantity > 0 && isOpen(d) ? btn('reserve', d.Donation_ID, 'Reserve', 'pri') : ''];
+  const draw = () => {
+    const q = $('#q').value.toLowerCase(), st = $('#st').value, cat = $('#cat').value, g = $('#grp').value;
+    const f = rows.filter(d => {
+      const okSt = st === 'all' ? true : st === 'open' ? isOpen(d) : st === 'expired' ? new Date(d.Expiry_at) <= new Date() : d.Status === st;
+      return okSt && (!cat || d.Category_Name === cat) && (d.Title + d.Donor + d.Category_Name).toLowerCase().includes(q);
+    }).sort(SORTS[$('#sort').value][1]);
+    let body;
+    if (g) {
+      body = []; const keys = [...new Set(f.map(d => d[g]))].sort();
+      keys.forEach(k => { const items = f.filter(d => d[g] === k); body.push(`<tr class="gh"><td colspan="7">${esc(g === 'Status' ? nice(k) : k)} <span class="mut">(${items.length})</span></td></tr>`); items.forEach(d => body.push(rowOf(d))); });
+    } else body = f.map(rowOf);
+    $('#cnt').textContent = `${f.length} of ${rows.length} donations shown`;
+    $('#tbl').innerHTML = table(['Food', 'Donor', 'Category', 'Remaining', 'Expires', 'Status', ''], body, 'No food matches. Clear the filters or show all donations.');
+  };
+  const fb = $('.fbar'); fb.oninput = fb.onchange = draw;
+  $('#clr').onclick = () => { $('#q').value = ''; $('#st').value = 'open'; $('#cat').value = ''; $('#sort').value = 'expiry'; $('#grp').value = ''; draw(); };
+  draw();
+  $('#tbl').onclick = e => {
+    const b = e.target.closest('[data-act=reserve]'); if (!b) return;
+    const d = rows.find(x => x.Donation_ID == b.dataset.id);
+    ask(`Reserve ${esc(d.Title)}`, `<label>Quantity in ${esc(d.Unit)} (up to ${num(d.Remaining_Quantity)})<input name="quantity" type="number" step="0.01" min="0.01" max="${d.Remaining_Quantity}" value="${d.Remaining_Quantity}" required></label>`, 'Reserve',
+      async f => { await api.reserve(d.Donation_ID, +f.quantity); toast('Reserved'); render(); });
+  };
+  if ($('#new')) $('#new').onclick = () => ask('List new food', `<label>Title<input name="title" required maxlength="150"></label>
+    <label>Category<select name="categoryId">${cats.map(c => `<option value="${c.Category_ID}">${esc(c.Category_Name)}</option>`).join('')}</select></label>
+    <label>Quantity<input name="quantity" type="number" step="0.01" min="0.01" required></label>
+    <label>Unit (for example Kg, Pcs, Trays)<input name="unit" required maxlength="30"></label>
+    <label>Safe to eat until<input name="expiry" type="datetime-local" value="${localIn(24)}" required></label>`, 'List food',
+    async f => { await api.addDonation({ ...f, expiryAt: new Date(f.expiry).toISOString() }); toast('Food listed'); render(); });
+}
+
+async function viewReservations() {
+  const app = $('#app'), role = S.user.role; app.innerHTML = LOADING;
+  const rows = await api.reservations();
+  app.innerHTML = wrap(`<div class="bar"><h2>${lab('reservations')}</h2></div>${role === 'Administrator' ? '<p class="mut" style="margin:-6px 0 12px">Oversight view. Coordinators assign volunteers and handle cancellations.</p>' : ''}<div class="tw" id="tbl"></div>`);
+  const acts = r => {
+    let a = '';
+    if (role === 'Volunteer') { if (r.Pickup_Status === 'Assigned') a = btn('pickup', r.Assignment_ID, 'Mark picked up', 'pri'); if (r.Pickup_Status === 'Picked_Up') a = btn('deliver', r.Assignment_ID, 'Record delivery', 'pri'); return a; }
+    if (STAFF.includes(role) && r.Reservation_Status === 'Confirmed' && !r.Assignment_ID) a += btn('assign', r.Reservation_ID, 'Assign volunteer', 'pri');
+    if (['Recipient', ...STAFF].includes(role) && ['Pending', 'Confirmed'].includes(r.Reservation_Status) && !['Picked_Up', 'Completed'].includes(r.Pickup_Status)) a += btn('cancel', r.Reservation_ID, 'Cancel');
+    return a;
+  };
+  $('#tbl').innerHTML = table(['Food', 'Donor', 'Recipient', 'Quantity', 'Status', 'Pickup', ''], rows.map(r => [
+    `<b>${esc(r.Title)}</b>`, esc(r.Donor), esc(r.Recipient), `${num(r.Requested_Quantity)} ${esc(r.Unit)}`, badge(r.Reservation_Status),
+    r.Volunteer ? `${esc(r.Volunteer)}<br>${badge(r.Pickup_Status)}` : '<span class="mut">Not assigned</span>', acts(r)]),
+    role === 'Recipient' ? 'No reservations yet. Open Find food to reserve some.' : 'No reservations to show.');
+  $('#tbl').onclick = async e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const id = +b.dataset.id, k = b.dataset.act;
+    if (k === 'cancel') { if (confirm('Cancel this reservation?')) act(() => api.cancel(id), 'Reservation cancelled'); }
+    else if (k === 'pickup') act(() => api.pickup(id), 'Marked as picked up');
+    else if (k === 'assign') {
+      const v = await api.volunteers(); if (!v.length) return toast('No volunteer is available right now', 1);
+      ask('Assign a volunteer', `<label>Volunteer<select name="v">${v.map(x => `<option value="${x.Volunteer_ID}">${esc(x.Full_Name)}</option>`).join('')}</select></label><label>Pickup time<input name="t" type="datetime-local" value="${localIn(2)}" required></label>`, 'Assign',
+        async f => { await api.assign({ reservationId: id, volunteerId: +f.v, scheduledAt: new Date(f.t).toISOString() }); toast('Volunteer assigned'); render(); });
+    } else if (k === 'deliver') {
+      const r = rows.find(x => x.Assignment_ID === id);
+      const d = ask('Record delivery', `<label>Outcome<select name="outcome"><option>Delivered</option><option>Partial</option><option>Failed</option></select></label><label>Quantity handed over (${esc(r.Unit)})<input name="quantity" type="number" step="0.01" min="0" max="${r.Requested_Quantity}" value="${r.Requested_Quantity}" required></label><label>Notes<input name="notes" maxlength="300"></label>`, 'Save delivery',
+        async f => { await api.deliver({ assignmentId: id, quantity: +f.quantity, outcome: f.outcome, notes: f.notes }); toast('Delivery recorded'); render(); });
+      $('[name=outcome]', d).onchange = ev => { $('[name=quantity]', d).value = ev.target.value === 'Delivered' ? r.Requested_Quantity : ev.target.value === 'Failed' ? 0 : ''; };
+    }
+  };
+}
+
+async function viewReports() {
+  const app = $('#app'); app.innerHTML = LOADING;
+  const R = [['by-category', 'Donations by category'], ['by-status', 'Donations by status'], ['volunteers', 'Volunteer pickups completed'], ['delivered-per-recipient', 'Food delivered per recipient']];
+  const data = await Promise.all(R.map(r => api.report(r[0])));
+  app.innerHTML = wrap(`<div class="bar"><h2>Reports</h2></div><div class="grid">${R.map((r, i) => {
+    const cols = data[i][0] ? Object.keys(data[i][0]) : [];
+    return `<section><h3>${r[1]}</h3><div class="tw">${table(cols.map(c => esc(c.replace(/_/g, ' '))), data[i].map(x => cols.map(c => esc(typeof x[c] === 'number' ? num(x[c]) : String(x[c]).replace('_', ' ')))), 'Nothing to report yet.')}</div></section>`;
+  }).join('')}</div>`);
+}
+
+
+async function viewUsers() {
+  const app = $('#app'); app.innerHTML = LOADING;
+  const rows = await api.users();
+  app.innerHTML = wrap(`<div class="bar"><h2>Users</h2><div class="row"><select id="rf" aria-label="Filter by role"><option value="">All roles</option>${['Donor', 'Recipient', 'Volunteer', 'Coordinator', 'Administrator'].map(r => `<option>${r}</option>`).join('')}</select><button class="pri" id="addc">Add coordinator</button></div></div>
+  <p class="mut" style="margin:-6px 0 12px">Administrators manage accounts and categories. Coordinators run the daily handoffs.</p><div class="tw" id="tbl"></div>`);
+  const draw = () => {
+    const f = $('#rf').value;
+    $('#tbl').innerHTML = table(['Name', 'Role', 'Organization', 'Status', ''], rows.filter(u => !f || u.Role === f).map(u => [
+      `<b>${esc(u.Name)}</b><br><span class="mut">${esc(u.Email)}</span>`, esc(u.Role), u.Organization ? esc(u.Organization) : '<span class="mut">None</span>', badge(u.Status),
+      u.Role === 'Administrator' ? '' : btn('status', u.id, u.Status === 'Active' ? 'Suspend' : 'Reactivate')]), 'No users match this role.');
+  };
+  $('#rf').onchange = draw; draw();
+  $('#tbl').onclick = e => {
+    const b = e.target.closest('[data-act=status]'); if (!b) return;
+    const u = rows.find(x => x.id == b.dataset.id), on = u.Status === 'Active';
+    if (on && !confirm(`Suspend ${u.Name}? They will not be able to sign in.`)) return;
+    act(() => api.setUserStatus(u.id, on ? 'Suspended' : 'Active'), on ? 'Account suspended' : 'Account reactivated');
+  };
+  $('#addc').onclick = () => ask('Add coordinator', `<label>Name<input name="name" required maxlength="100"></label><label>Email<input name="email" type="email" required></label><label>Temporary password (6+ characters)<input name="password" type="password" required minlength="6"></label>`, 'Create account',
+    async f => { await api.addCoordinator(f); toast('Coordinator account created'); render(); });
+}
+
+async function viewCategories() {
+  const app = $('#app'); app.innerHTML = LOADING;
+  const [cats, rows] = await Promise.all([api.categories(), api.donations()]);
+  const n = c => rows.filter(d => d.Category_Name === c.Category_Name).length;
+  app.innerHTML = wrap(`<div class="bar"><h2>Categories</h2><button class="pri" id="addcat">Add category</button></div><div class="tw" id="tbl"></div>`);
+  $('#tbl').innerHTML = table(['Category', 'Donations', ''], cats.map(c => [`<b>${esc(c.Category_Name)}</b>`, num(n(c)), btn('ren', c.Category_ID, 'Rename') + (n(c) ? '' : btn('del', c.Category_ID, 'Delete'))]), 'No categories yet.');
+  $('#tbl').onclick = e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const id = +b.dataset.id, c = cats.find(x => x.Category_ID === id);
+    if (b.dataset.act === 'del') { if (confirm(`Delete the category ${c.Category_Name}?`)) act(() => api.deleteCategory(id), 'Category deleted'); }
+    else ask('Rename category', `<label>Category name<input name="name" value="${esc(c.Category_Name)}" required maxlength="80"></label>`, 'Save',
+      async f => { await api.renameCategory(id, f.name); toast('Category renamed'); render(); });
+  };
+  $('#addcat').onclick = () => ask('Add category', `<label>Category name<input name="name" required maxlength="80"></label>`, 'Add',
+    async f => { await api.addCategory(f.name); toast('Category added'); render(); });
+}
+
+async function viewVolunteers() {
+  const app = $('#app'); app.innerHTML = LOADING;
+  const rows = await api.volunteerOverview();
+  app.innerHTML = wrap(`<div class="bar"><h2>Volunteers</h2></div><p class="mut" style="margin:-6px 0 12px">See who is free, then assign pickups from the Reservations tab.</p><div class="tw" id="tbl"></div>`);
+  $('#tbl').innerHTML = table(['Volunteer', 'Availability', 'Active pickups', 'Completed pickups'], rows.map(v => [`<b>${esc(v.Full_Name)}</b>`, badge(v.Availability_Status), num(v.Active_Pickups), num(v.Completed_Pickups)]), 'No volunteers have joined yet.');
+}
+
+async function viewRecipients() {
+  const app = $('#app'); app.innerHTML = LOADING;
+  const rows = await api.recipients();
+  app.innerHTML = wrap(`<div class="bar"><h2>Recipients</h2></div><p class="mut" style="margin:-6px 0 12px">New recipient organizations must be verified before they can reserve food.</p><div class="tw" id="tbl"></div>`);
+  $('#tbl').innerHTML = table(['Organization', 'City', 'Phone', 'Status', ''], rows.map(r => [`<b>${esc(r.Organization)}</b>`, esc(r.City), esc(r.Contact_phone), badge(r.Status),
+    (r.Status !== 'Verified' ? btn('ver', r.Recipient_ID, 'Verify', 'pri') : '') + (r.Status !== 'Rejected' ? btn('rej', r.Recipient_ID, 'Reject') : '')]), 'No recipient organizations yet.');
+  $('#tbl').onclick = e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const ok = b.dataset.act === 'ver';
+    act(() => api.setVerification(+b.dataset.id, ok ? 'Verified' : 'Rejected'), ok ? 'Recipient verified' : 'Recipient rejected');
+  };
+}
+
+/* -------------------------------- shell -------------------------------- */
+function render() {
+  const u = S.user;
+  document.body.classList.toggle('pub', !u); $('#top').hidden = !u; $('#ptop').hidden = !!u;
+  if (!u) { pubHeader(); return ({ home: homeView, signup: signupView, login: loginView })[S.pub](); }
+  const tabs = TABS[u.role]; if (!tabs.includes(S.tab)) S.tab = tabs[0];
+  $('#nav').innerHTML = tabs.map(t => `<button class="${t === S.tab ? 'on' : ''}" data-t="${t}">${lab(t)}</button>`).join('');
+  $('#who').textContent = `${u.name}, ${u.role}`;
+  ({ donations: viewDonations, reservations: viewReservations, reports: viewReports, users: viewUsers, categories: viewCategories, volunteers: viewVolunteers, recipients: viewRecipients })[S.tab]().catch(e => toast(e.message, 1));
+}
+document.addEventListener('click', e => {
+  if (S.user) return;
+  const g = e.target.closest('[data-go]'); if (!g) return;
+  S.pub = g.dataset.go; if (g.dataset.role) S.role = g.dataset.role;
+  render(); scrollTo(0, 0);
+});
+$('#nav').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { S.tab = b.dataset.t; render(); } };
+$('#out').onclick = async () => {
+  if (!CONFIG.MOCK) { try { await http('POST', '/api/logout'); } catch (e) {} try { S.stats = await http('GET', '/api/stats'); } catch (e) {} }
+  S.user = null; S.pub = 'home'; render(); scrollTo(0, 0);
+};
+(async () => {
+  if (!CONFIG.MOCK) {
+    try { S.user = await http('GET', '/api/me'); S.tab = TABS[S.user.role][0]; } catch (e) { S.user = null; }
+    if (!S.user) { try { S.stats = await http('GET', '/api/stats'); } catch (e) {} }
+  }
+  render();
+})();
+</script>
+</body>
+</html>
