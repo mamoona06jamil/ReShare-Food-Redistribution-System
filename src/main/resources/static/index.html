@@ -8,10 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* ReShare. Put this file in src/main/resources/static/
-   Public screens (home, role cards, sign up, sign in, dashboard filters) follow the Figma design.
-   The signed-in app (tables, dialogs, reports) is the original Claude build.
-   Set CONFIG.MOCK = false in the script to talk to the Spring Boot API. */
+
 :root{color-scheme:light;--bg:#eef2ee;--card:#fff;--ink:#1d2b2a;--mut:#62706d;--line:#d9e1dc;--brand:#0f5c4d;--on:#fff;--gold:#f2b705;--ok:#1f7a52;--warn:#9a6a00;--bad:#b0372b;--info:#2d5f9a;--serif:"Iowan Old Style","Palatino Linotype",Georgia,serif}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
@@ -48,20 +45,20 @@ dialog::backdrop{background:rgba(10,20,18,.5)}dialog h3{font-size:20px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:50}
 #toast.show{opacity:1}#toast.bad{background:var(--bad);color:#fff}
 
-/* Original sign-in card */
+/* sign-in card */
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:26px}
 .login{max-width:400px;margin:7vh auto}.login h1{font-size:34px}.login .pri{width:100%;margin-top:18px;padding:10px}
 .lnk{background:none;border:0;padding:0;color:var(--brand);font-weight:600;text-decoration:underline}
 .login .ln{margin:16px 0 0;font-size:14px;text-align:center}
 .login .err{font-size:14px;margin:12px 0 0}
-/* Dashboard filter bar (Figma styling: rounded fields, small labels, green focus) */
+/* Dashboard filter bar */
 .fbar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
 .fi{margin:0;font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.04em;flex:1 1 150px}.fi.grow{flex:2 1 240px}
 .fi input,.fi select{margin-top:6px;border-radius:12px;padding:10px 12px;font-weight:400;font-size:15px;color:var(--ink)}
 .fbar>button{border-radius:12px;padding:10px 16px}
 #cnt{margin:0 2px 10px;font-size:13px}
 
-/* ---------- Public screens (Figma design) ---------- */
+/* ---------- Public screens  ---------- */
 body.pub{--bg:#f4f4ee;--card:#fff;--ink:#0b1530;--mut:#5a6578;--line:#e1e3dc;--g:#0b7a52;--gd:#052a20;--gy:#ffd22e;--sans:Manrope,system-ui,"Segoe UI",sans-serif;--disp:"DM Serif Display","Playfair Display",Georgia,serif;font-family:var(--sans);background:var(--bg);color:var(--ink)}
 body.pub main{max-width:none;padding:0}
 .ptop{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:#fff}
@@ -342,7 +339,7 @@ const api = {
   report: n => call(() => reports[n](), 'GET', '/api/reports/' + n)
 };
 
-/* ------------------------- Public screens (Figma) ------------------------- */
+/* ------------------------- Public screens ------------------------- */
 const ROLES = [
   ['Donor', 'building', 'Donors', 'Post safe surplus', 'Donate surplus food'],
   ['Recipient', 'basket', 'Recipients', 'Reserve what is needed', 'Receive food for my organization'],
@@ -421,7 +418,7 @@ function loginView() {
   $('#lf').onclick = e => { const c = e.target.closest('[data-e]'); if (c) { $('[name=email]').value = c.dataset.e; $('[name=password]').value = 'pass123'; doLogin(); } };
 }
 
-/* ----------------------------- App (Claude) ----------------------------- */
+/* -------------------- App ------------------- */
 const STAFF = ['Coordinator'];   // only coordinators assign volunteers and cancel for others
 const TABS = { Administrator: ['users', 'categories', 'donations', 'reservations', 'reports'], Coordinator: ['donations', 'reservations', 'volunteers', 'recipients', 'reports'], Donor: ['donations', 'reservations'], Recipient: ['donations', 'reservations'], Volunteer: ['reservations'] };
 const lab = t => ({ users: 'Users', categories: 'Categories', volunteers: 'Volunteers', recipients: 'Recipients', reports: 'Reports' })[t] || (t === 'donations' ? ({ Donor: 'My donations', Recipient: 'Find food' }[S.user.role] || 'Donations') : ({ Recipient: 'My reservations', Volunteer: 'My pickups' }[S.user.role] || 'Reservations'));
