@@ -52,7 +52,7 @@ public class FoodController {
         return Map.of("id", id);
     }
 
-    /** Not used by the page yet. Donor changes a quantity (never below what is reserved). */
+     /** Donor changes a quantity (never below what is reserved). */
     @PutMapping("/donations/{id}/quantity")
     public ResponseEntity<Void> updateQuantity(@PathVariable("id") int id, @RequestBody Map<String, Object> b, HttpSession s) {
         SessionUser u = guard.need(s, "Donor");
